@@ -89,6 +89,10 @@ def upload_markdown(store_id: str, path: Path, article_id: str, content_hash: st
         time.sleep(POLL_SECONDS)
     if status != "completed":
         log.warning("%s: %s", path.name, status)
+        try:  # do not leave a half-indexed copy in the store
+            delete_store_file(store_id, file.id)
+        except Exception as exc:
+            log.warning("cleanup of %s failed: %s", file.id, exc)
     return status
 
 
