@@ -154,7 +154,8 @@ def main() -> None:
     parser.add_argument("--dir", default="out/articles", help="directory of .md files")
     args = parser.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
-    logging.getLogger("httpx").setLevel(logging.WARNING)
+    for noisy in ("httpx", "httpx2"):  # openai SDK 3.x logs every request via httpx2
+        logging.getLogger(noisy).setLevel(logging.WARNING)
     load_dotenv()
 
     store_id = get_or_create_store()
