@@ -1,0 +1,9 @@
+.env
+.venv
+.git
+out/
+__pycache__
+**/__pycache__
+*.pyc
+PLAN.md
+docs/
