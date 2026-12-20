@@ -1,6 +1,7 @@
 """Entry point for the daily job: sync the help center into the vector store, publish the result, exit."""
 
 import logging
+import os
 import sys
 from datetime import datetime, timezone
 
@@ -18,6 +19,26 @@ class ListHandler(logging.Handler):
         self.lines.append(self.format(record))
 
 
+REQUIRED_VARS = ("OPENAI_API_KEY", "VECTOR_STORE_ID", "GIST_ID", "GIST_TOKEN")
+
+
+def check_env() -> None:
+    """Log which variables are set (names only, never values) and stop if a must-have is missing."""
+    status = " ".join(f"{name}={'set' if os.getenv(name) else 'missing'}" for name in REQUIRED_VARS)
+    logging.info("env: %s", status)
+    lookalikes = sorted(
+        repr(name) for name in os.environ
+        if name not in REQUIRED_VARS and name.strip().upper() in REQUIRED_VARS
+    )
+    if lookalikes:  # e.g. a trailing space or wrong case in the variable name
+        logging.warning("env: misspelled variable names present: %s", ", ".join(lookalikes))
+    if not (os.getenv("OPENAI_API_KEY") or os.getenv("API_KEY")):
+        raise RuntimeError("OPENAI_API_KEY (or API_KEY) is not set")
+    # The daily job must never create a new store: that would re-upload every article.
+    if not os.getenv("VECTOR_STORE_ID"):
+        raise RuntimeError("VECTOR_STORE_ID is not set; the daily job only syncs an existing store")
+
+
 def main() -> int:
     load_dotenv()  # local runs only; in Docker/Railway the env vars are set directly
     fmt = "%(asctime)s %(levelname)s %(message)s"
@@ -33,6 +54,7 @@ def main() -> int:
 
     started = datetime.now(timezone.utc).isoformat(timespec="seconds")
     try:
+        check_env()
         summary = sync()
         summary["status"] = "ok" if not summary["failed"] else "partial failure"
         exit_code = 1 if summary["failed"] else 0
