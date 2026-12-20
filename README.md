@@ -14,8 +14,9 @@ python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\pytest                       # offline tests (also run by GitHub Actions)
 
 docker build -t kb-sync-bot .
-docker run --rm -e API_KEY=sk-... -e VECTOR_STORE_ID=vs_... kb-sync-bot; echo $LASTEXITCODE   # runs once, exits 0
+docker run --rm -e API_KEY=sk-... kb-sync-bot main.py; echo $LASTEXITCODE   # runs once, exits 0
 ```
+Without `VECTOR_STORE_ID` the job reuses the store named `optibot-kb`, or creates it and uploads everything on a fresh account.
 
 ## Daily job
 Railway cron service built from this repo's `Dockerfile`, schedule `0 2 * * *` (UTC = 09:00 Vietnam), restart policy *Never*. After every run the job updates a public Gist: **[run log](https://gist.github.com/Mai-Tien-Trung/1d25083eb2d9fb92404e6fd84385e754)**; its *Revisions* tab is the run history. Sample log: `added=0 updated=0 skipped=399 failed=0`. Exit code is 1 if any upload fails. Runs on Railway's 30-day trial (started 20 Dec 2026), after which the schedule stops.

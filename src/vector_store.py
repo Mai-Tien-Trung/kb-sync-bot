@@ -49,11 +49,20 @@ def get_client() -> OpenAI:
 
 
 def get_or_create_store() -> str:
-    """Return VECTOR_STORE_ID from env, or create a new store and print its id."""
+    """Return VECTOR_STORE_ID from env; else reuse the store named STORE_NAME; else create it.
+
+    Reusing by name means a run without VECTOR_STORE_ID never creates a duplicate store,
+    while `docker run -e API_KEY=...` on a fresh account still works (creates + uploads all).
+    """
     store_id = os.getenv("VECTOR_STORE_ID")
     if store_id:
         get_client().vector_stores.retrieve(store_id)  # fail fast on a wrong id
         return store_id
+    existing = [s for s in get_client().vector_stores.list(limit=100) if s.name == STORE_NAME]
+    if existing:
+        store = max(existing, key=lambda s: s.file_counts.completed)
+        log.warning("VECTOR_STORE_ID not set; reusing store %r (%s)", STORE_NAME, store.id)
+        return store.id
     store = get_client().vector_stores.create(name=STORE_NAME)
     print(f"Created vector store {store.id}. Put VECTOR_STORE_ID={store.id} in .env")
     return store.id

@@ -25,6 +25,8 @@ REQUIRED_VARS = ("OPENAI_API_KEY", "VECTOR_STORE_ID", "GIST_ID", "GIST_TOKEN")
 def check_env() -> None:
     """Log which variables are set (names only, never values) and stop if a must-have is missing."""
     status = " ".join(f"{name}={'set' if os.getenv(name) else 'missing'}" for name in REQUIRED_VARS)
+    if not os.getenv("OPENAI_API_KEY") and os.getenv("API_KEY"):
+        status = status.replace("OPENAI_API_KEY=missing", "API_KEY=set")
     logging.info("env: %s", status)
     lookalikes = sorted(
         repr(name) for name in os.environ
@@ -34,9 +36,7 @@ def check_env() -> None:
         logging.warning("env: misspelled variable names present: %s", ", ".join(lookalikes))
     if not (os.getenv("OPENAI_API_KEY") or os.getenv("API_KEY")):
         raise RuntimeError("OPENAI_API_KEY (or API_KEY) is not set")
-    # The daily job must never create a new store: that would re-upload every article.
-    if not os.getenv("VECTOR_STORE_ID"):
-        raise RuntimeError("VECTOR_STORE_ID is not set; the daily job only syncs an existing store")
+    # Without VECTOR_STORE_ID the sync reuses the store named "optibot-kb", or creates it on a fresh account.
 
 
 def main() -> int:

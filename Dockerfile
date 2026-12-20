@@ -20,4 +20,6 @@ RUN useradd --create-home --uid 1000 app \
     && chown -R app:app /app/out
 USER app
 
-CMD ["python", "main.py"]
+# Both `docker run <image>` and `docker run <image> main.py` run `python main.py`
+ENTRYPOINT ["python"]
+CMD ["main.py"]
